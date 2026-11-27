@@ -1,0 +1,184 @@
+{
+  "contract_version": "1.2.0",
+  "schema_name": "EQUIP",
+  "tables": [
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_PWEQUIPINFO",
+      "description": "配网设备基本信息表",
+      "columns": [
+        {"name": "EQUIP_ID", "ordinal": 0, "sql_type": "VARCHAR(200)", "nullable": false, "logical_type": "identifier", "role": "equipment_id", "description": "配网设备ID"},
+        {"name": "EQUIP_NAME", "ordinal": 1, "sql_type": "VARCHAR(200)", "nullable": true, "logical_type": "string", "role": "name", "description": "设备名称"},
+        {"name": "EQUIP_TYPE", "ordinal": 2, "sql_type": "VARCHAR(50)", "nullable": true, "logical_type": "code", "role": "equipment_type", "description": "设备类型代码", "references": [{"targets": [{"table": "JBS_ZD_OBJECT", "column": "OBJ_CODE"}], "strength": "soft", "source": "ddl_comment"}]},
+        {"name": "VOLTAGE_TYPE", "ordinal": 3, "sql_type": "VARCHAR2(50)", "nullable": true, "logical_type": "code", "role": "voltage_type", "description": "电压等级代码", "references": [{"targets": [{"table": "JBS_VOLTAGETYPE", "column": "VOLTAGE_ID"}], "strength": "soft", "source": "ddl_comment"}]},
+        {"name": "FEEDER_ID", "ordinal": 4, "sql_type": "VARCHAR(50)", "nullable": true, "logical_type": "identifier", "role": "feeder_id", "description": "所属馈线", "references": [{"targets": [{"table": "JBS_PWFEEDERLINE", "column": "LINE_ID"}], "strength": "soft", "source": "ddl_comment"}]},
+        {"name": "DSUBSTATION_ID", "ordinal": 5, "sql_type": "VARCHAR(50)", "nullable": true, "logical_type": "identifier", "role": "room_id", "description": "所属站房", "references": [{"targets": [{"table": "JBS_PWROOM", "column": "ROOM_ID"}], "strength": "soft", "source": "ddl_comment"}]},
+        {"name": "COMPOSITESWITCH", "ordinal": 6, "sql_type": "VARCHAR2(50)", "nullable": true, "logical_type": "identifier", "role": "composite_switch_id", "description": "所属组合开关", "references": [{"targets": [{"table": "JBS_PWEQUIPINFO", "column": "EQUIP_ID"}], "strength": "soft", "source": "ddl_comment"}]}
+      ],
+      "keys": [{"name": "candidate_equipment_id", "columns": ["EQUIP_ID"], "kind": "candidate", "source": "semantic_contract"}]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_PWFEEDERLINE",
+      "description": "配网馈线台账",
+      "columns": [
+        {"name": "LINE_ID", "ordinal": 0, "sql_type": "VARCHAR(50)", "nullable": true, "logical_type": "identifier", "role": "feeder_id", "description": "馈线ID"},
+        {"name": "LINE_NAME", "ordinal": 1, "sql_type": "VARCHAR(100)", "nullable": true, "logical_type": "string", "role": "name", "description": "馈线名称"},
+        {"name": "START_ST_ID", "ordinal": 2, "sql_type": "VARCHAR(50)", "nullable": true, "logical_type": "identifier", "role": "source_station_id", "description": "起始变电站", "references": [{"targets": [{"table": "JBS_ZWSUBSTATION", "column": "ST_ID"}], "strength": "soft", "source": "semantic_contract"}]},
+        {"name": "VOLTAGE_TYPE", "ordinal": 3, "sql_type": "INT", "nullable": true, "logical_type": "code", "role": "voltage_type", "description": "电压等级代码", "references": [{"targets": [{"table": "JBS_VOLTAGETYPE", "column": "VOLTAGE_ID"}], "strength": "soft", "source": "semantic_contract"}]}
+      ],
+      "keys": [{"name": "candidate_line_id", "columns": ["LINE_ID"], "kind": "candidate", "source": "semantic_contract"}]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_PWREAL",
+      "description": "配网运行快照",
+      "columns": [
+        {"name": "NUM", "ordinal": 0, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "string", "role": "source_record_number", "description": "源记录编号，当前不作为稳定主键"},
+        {"name": "TRAN_ID", "ordinal": 1, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "identifier", "role": "equipment_id", "description": "量测对象ID", "references": [{"targets": [{"table": "JBS_PWEQUIPINFO", "column": "EQUIP_ID"}], "strength": "soft", "source": "semantic_contract"}]},
+        {"name": "DATA_DATE", "ordinal": 2, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "timestamp", "role": "measurement_time", "description": "数据时刻"},
+        {"name": "UA", "ordinal": 3, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "decimal", "role": "voltage_a", "description": "A相电压"},
+        {"name": "UB", "ordinal": 4, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "decimal", "role": "voltage_b", "description": "B相电压"},
+        {"name": "UC", "ordinal": 5, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "decimal", "role": "voltage_c", "description": "C相电压"},
+        {"name": "IA", "ordinal": 6, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "decimal", "role": "current_a", "description": "A相电流"},
+        {"name": "IB", "ordinal": 7, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "decimal", "role": "current_b", "description": "B相电流"},
+        {"name": "IC", "ordinal": 8, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "decimal", "role": "current_c", "description": "C相电流"},
+        {"name": "AP", "ordinal": 9, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "decimal", "role": "active_power", "description": "有功功率"},
+        {"name": "RP", "ordinal": 10, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "decimal", "role": "reactive_power", "description": "无功功率"},
+        {"name": "POINT", "ordinal": 11, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "switch_state", "role": "switch_state", "description": "设备状态，0分位、1合位"},
+        {"name": "BDZ_ID", "ordinal": 12, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "identifier", "role": "station_id", "description": "变电站ID", "references": [{"targets": [{"table": "JBS_ZWSUBSTATION", "column": "ST_ID"}], "strength": "soft", "source": "semantic_contract"}]},
+        {"name": "FEEDER_ID", "ordinal": 13, "sql_type": "VARCHAR(1000)", "nullable": true, "logical_type": "identifier", "role": "feeder_id", "description": "馈线ID", "references": [{"targets": [{"table": "JBS_PWFEEDERLINE", "column": "LINE_ID"}], "strength": "soft", "source": "semantic_contract"}]}
+      ],
+      "keys": [{"name": "model_observation", "columns": ["TRAN_ID", "DATA_DATE"], "kind": "model_deduplication", "source": "input_normalization", "validate_uniqueness": false}]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_PWROOM",
+      "description": "配电站房",
+      "columns": [
+        {"name": "ROOM_ID", "ordinal": 0, "sql_type": "VARCHAR(50)", "nullable": false, "logical_type": "identifier", "role": "room_id", "description": "站房ID"},
+        {"name": "ROOM_NAME", "ordinal": 1, "sql_type": "VARCHAR(100)", "nullable": false, "logical_type": "string", "role": "name", "description": "站房名称"},
+        {"name": "TOP_VOLTAGE_TYPE", "ordinal": 2, "sql_type": "INT", "nullable": true, "logical_type": "code", "role": "voltage_type", "description": "最高电压等级", "references": [{"targets": [{"table": "JBS_VOLTAGETYPE", "column": "VOLTAGE_ID"}], "strength": "soft", "source": "ddl_comment"}]},
+        {"name": "FEEDER_ID", "ordinal": 3, "sql_type": "VARCHAR(50)", "nullable": true, "logical_type": "identifier", "role": "feeder_id", "description": "所属馈线", "references": [{"targets": [{"table": "JBS_PWFEEDERLINE", "column": "LINE_ID"}], "strength": "soft", "source": "ddl_comment"}]},
+        {"name": "TYPE", "ordinal": 4, "sql_type": "INT", "nullable": true, "logical_type": "code", "role": "room_type", "required": false, "description": "站房类型；20260729 数据集新增，旧版数据允许缺失", "references": [{"targets": [{"table": "JBS_ZD_OBJECT", "column": "OBJ_CODE"}], "strength": "soft", "source": "ddl_comment", "description": "站房类型字典项使用 DSTATIONTYPE_* 对象"}]}
+      ],
+      "keys": [{"name": "pk_room", "columns": ["ROOM_ID"], "kind": "declared_primary", "source": "ddl"}]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_PWTERMINAL",
+      "description": "配网端子及连接点关系",
+      "columns": [
+        {"name": "ID", "ordinal": 0, "sql_type": "VARCHAR2(100)", "nullable": true, "logical_type": "identifier", "role": "terminal_id", "description": "端子ID"},
+        {"name": "EQUIP_ID", "ordinal": 1, "sql_type": "VARCHAR2(100)", "nullable": true, "logical_type": "identifier", "role": "equipment_id", "description": "所属设备", "references": [{"targets": [{"table": "JBS_PWEQUIPINFO", "column": "EQUIP_ID"}], "strength": "soft", "source": "ddl_comment"}]},
+        {"name": "CONNECTIVITYNODE_ID", "ordinal": 2, "sql_type": "VARCHAR2(100)", "nullable": true, "logical_type": "identifier", "role": "connectivity_node_id", "description": "连接点ID，必须保留字符串形式"}
+      ],
+      "keys": [{"name": "candidate_terminal_id", "columns": ["ID"], "kind": "candidate", "source": "semantic_contract"}]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_VOLTAGETYPE",
+      "description": "电压等级字典",
+      "columns": [
+        {"name": "VOLTAGE_ID", "ordinal": 0, "sql_type": "INTEGER", "nullable": false, "logical_type": "code", "role": "voltage_type", "description": "电压等级代码"},
+        {"name": "VOLTAGE_NAME", "ordinal": 1, "sql_type": "VARCHAR2(200)", "nullable": false, "logical_type": "string", "role": "name", "description": "电压等级名称"}
+      ],
+      "keys": [{"name": "pk_voltage_type", "columns": ["VOLTAGE_ID"], "kind": "declared_primary", "source": "ddl"}]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_ZD_MEASTYPE",
+      "description": "量测类型字典",
+      "columns": [
+        {"name": "CODE", "ordinal": 0, "sql_type": "INTEGER", "nullable": false, "logical_type": "code", "role": "measurement_type", "description": "量测类型代码"},
+        {"name": "NAME_CHN", "ordinal": 1, "sql_type": "VARCHAR(500)", "nullable": true, "logical_type": "string", "role": "name", "description": "量测类型中文名称"}
+      ],
+      "keys": [{"name": "candidate_measurement_type", "columns": ["CODE"], "kind": "candidate", "source": "semantic_contract"}]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_ZD_OBJECT",
+      "description": "对象类型字典",
+      "columns": [
+        {"name": "OBJ_ID", "ordinal": 0, "sql_type": "VARCHAR2(50)", "nullable": false, "logical_type": "identifier", "role": "object_type_id", "description": "对象类型ID"},
+        {"name": "OBJ_CODE", "ordinal": 1, "sql_type": "VARCHAR2(50)", "nullable": false, "logical_type": "code", "role": "equipment_type", "description": "对象类型代码"},
+        {"name": "OBJ_CNNAME", "ordinal": 2, "sql_type": "VARCHAR2(100)", "nullable": false, "logical_type": "string", "role": "name_zh", "description": "对象中文名称"},
+        {"name": "OBJ_ENNAME", "ordinal": 3, "sql_type": "VARCHAR2(100)", "nullable": true, "logical_type": "string", "role": "name_en", "description": "对象英文名称"}
+      ],
+      "keys": [
+        {"name": "pk_object_type", "columns": ["OBJ_ID"], "kind": "declared_primary", "source": "ddl"},
+        {"name": "candidate_object_code", "columns": ["OBJ_CODE"], "kind": "candidate", "source": "semantic_contract"}
+      ]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_ZWEQUIPINFO",
+      "description": "主网设备基本信息表",
+      "columns": [
+        {"name": "EQUIP_ID", "ordinal": 0, "sql_type": "VARCHAR2(50)", "nullable": false, "logical_type": "identifier", "role": "equipment_id", "description": "主网设备ID"},
+        {"name": "EQUIP_NAME", "ordinal": 1, "sql_type": "VARCHAR2(200)", "nullable": true, "logical_type": "string", "role": "name", "description": "设备名称"},
+        {"name": "EQUIP_TYPE", "ordinal": 2, "sql_type": "VARCHAR2(50)", "nullable": true, "logical_type": "code", "role": "equipment_type", "description": "设备类型代码", "references": [{"targets": [{"table": "JBS_ZD_OBJECT", "column": "OBJ_CODE"}], "strength": "soft", "source": "ddl_comment"}]},
+        {"name": "ST_ID", "ordinal": 3, "sql_type": "VARCHAR2(50)", "nullable": true, "logical_type": "identifier", "role": "station_id", "description": "所属厂站", "references": [{"targets": [{"table": "JBS_ZWSUBSTATION", "column": "ST_ID"}], "strength": "soft", "source": "ddl_comment"}]},
+        {"name": "VOLTAGE_TYPE", "ordinal": 4, "sql_type": "INTEGER", "nullable": true, "logical_type": "code", "role": "voltage_type", "description": "电压等级代码", "references": [{"targets": [{"table": "JBS_VOLTAGETYPE", "column": "VOLTAGE_ID"}], "strength": "soft", "source": "ddl_comment"}]}
+      ],
+      "keys": [{"name": "pk_zw_equipment", "columns": ["EQUIP_ID"], "kind": "declared_primary", "source": "ddl"}]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_ZWLINEEND",
+      "description": "主网线路端点基本信息表",
+      "columns": [
+        {"name": "LINEEND_ID", "ordinal": 0, "sql_type": "VARCHAR2(50)", "nullable": false, "logical_type": "identifier", "role": "line_end_id", "description": "线路端点ID"},
+        {"name": "LINEEND_NAME", "ordinal": 1, "sql_type": "VARCHAR2(200)", "nullable": true, "logical_type": "string", "role": "name", "description": "线路端点名称"},
+        {"name": "VOLTAGE_TYPE", "ordinal": 2, "sql_type": "INTEGER", "nullable": true, "logical_type": "code", "role": "voltage_type", "description": "电压等级代码", "references": [{"targets": [{"table": "JBS_VOLTAGETYPE", "column": "VOLTAGE_ID"}], "strength": "soft", "source": "ddl_comment"}]},
+        {"name": "ST_ID", "ordinal": 3, "sql_type": "VARCHAR2(50)", "nullable": true, "logical_type": "identifier", "role": "station_id", "description": "所属厂站", "references": [{"targets": [{"table": "JBS_ZWSUBSTATION", "column": "ST_ID"}], "strength": "soft", "source": "ddl_comment"}]}
+      ],
+      "keys": [{"name": "pk_line_end", "columns": ["LINEEND_ID"], "kind": "declared_primary", "source": "ddl"}]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_ZWMEA",
+      "description": "主网量测数据",
+      "columns": [
+        {"name": "CREATE_DATE", "ordinal": 0, "sql_type": "TIMESTAMP(0)", "nullable": false, "logical_type": "timestamp", "role": "measurement_time", "description": "量测时刻"},
+        {"name": "ID", "ordinal": 1, "sql_type": "VARCHAR(50)", "nullable": false, "logical_type": "identifier", "role": "measurement_object_id", "description": "量测对象ID", "references": [{"targets": [{"table": "JBS_ZWLINEEND", "column": "LINEEND_ID"}], "strength": "soft", "source": "semantic_contract"}]},
+        {"name": "MEAS_TYPE", "ordinal": 2, "sql_type": "INTEGER", "nullable": false, "logical_type": "code", "role": "measurement_type", "description": "量测类型", "references": [{"targets": [{"table": "JBS_ZD_MEASTYPE", "column": "CODE"}], "strength": "soft", "source": "semantic_contract"}]},
+        {"name": "V2000", "ordinal": 3, "sql_type": "DEC(16,4)", "nullable": true, "logical_type": "decimal", "role": "measurement_value", "description": "当前数据批次的量测值列"}
+      ],
+      "keys": [{"name": "candidate_measurement", "columns": ["CREATE_DATE", "ID", "MEAS_TYPE"], "kind": "candidate", "source": "semantic_contract"}],
+      "dynamic_columns": [{"pattern": "^V[0-9]+$", "logical_type": "decimal", "role": "measurement_value", "min_count": 1, "replaces": ["V2000"]}]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_ZWSIGNAL",
+      "description": "主网实时遥信表",
+      "columns": [
+        {"name": "ID", "ordinal": 0, "sql_type": "VARCHAR(64)", "nullable": false, "logical_type": "identifier", "role": "equipment_id", "description": "遥信对象ID", "references": [{"targets": [{"table": "JBS_ZWEQUIPINFO", "column": "EQUIP_ID"}], "strength": "soft", "source": "semantic_contract"}]},
+        {"name": "POINT", "ordinal": 1, "sql_type": "VARCHAR(32)", "nullable": true, "logical_type": "switch_state", "role": "switch_state", "description": "设备状态，0分位、1合位"}
+      ],
+      "keys": [{"name": "pk_signal", "columns": ["ID"], "kind": "declared_primary", "source": "ddl"}]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_ZWSUBSTATION",
+      "description": "主网变电站台账",
+      "columns": [
+        {"name": "ST_ID", "ordinal": 0, "sql_type": "VARCHAR2(50)", "nullable": true, "logical_type": "identifier", "role": "station_id", "description": "厂站ID"},
+        {"name": "ST_NAME", "ordinal": 1, "sql_type": "VARCHAR2(100)", "nullable": true, "logical_type": "string", "role": "name", "description": "厂站名称"},
+        {"name": "TOP_AC_VOLTAGE_TYPE", "ordinal": 2, "sql_type": "INTEGER", "nullable": true, "logical_type": "code", "role": "voltage_type", "description": "最高电压等级", "references": [{"targets": [{"table": "JBS_VOLTAGETYPE", "column": "VOLTAGE_ID"}], "strength": "soft", "source": "semantic_contract"}]}
+      ],
+      "keys": [{"name": "candidate_station_id", "columns": ["ST_ID"], "kind": "candidate", "source": "semantic_contract"}]
+    },
+    {
+      "schema_name": "EQUIP",
+      "name": "JBS_ZWTERMINAL",
+      "description": "主网端子及连接点关系",
+      "columns": [
+        {"name": "ID", "ordinal": 0, "sql_type": "VARCHAR2(100)", "nullable": false, "logical_type": "identifier", "role": "terminal_id", "description": "端子ID"},
+        {"name": "EQUIP_ID", "ordinal": 1, "sql_type": "VARCHAR2(100)", "nullable": true, "logical_type": "identifier", "role": "equipment_or_line_end_id", "description": "所属主网设备或线路端点", "references": [{"targets": [{"table": "JBS_ZWEQUIPINFO", "column": "EQUIP_ID"}, {"table": "JBS_ZWLINEEND", "column": "LINEEND_ID"}], "strength": "polymorphic", "source": "semantic_contract"}]},
+        {"name": "CONNECTIVITYNODE_ID", "ordinal": 2, "sql_type": "VARCHAR2(100)", "nullable": true, "logical_type": "identifier", "role": "connectivity_node_id", "description": "连接点ID，必须保留字符串形式"}
+      ],
+      "keys": [{"name": "candidate_zw_terminal_id", "columns": ["ID"], "kind": "candidate", "source": "semantic_contract"}]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+config/workbench.ini
+config/secrets/
+output/
+temp/
+build/
+dist/
+*.spec
+*.log
+.test-output/
+examples/*-local-*/

@@ -1,0 +1,21 @@
+{
+  "style": {
+    "canvas_background": "#ffffff",
+    "edge_stroke": "#b94842",
+    "edge_stroke_width": 1.2,
+    "label_font_size": 10.0,
+    "station_title_font_size": 28.0
+  },
+  "layout": {
+    "canvas_margin": 160.0,
+    "obstacle_clearance": 28.0,
+    "port_corner_clearance": 28.0,
+    "route_track_gap": 16.0,
+    "macro_node_gap_x": 120.0,
+    "band_gap_y": 100.0,
+    "component_gap": 240.0
+  },
+  "quality": {
+    "strict": false
+  }
+}

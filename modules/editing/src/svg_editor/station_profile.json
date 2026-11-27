@@ -1,0 +1,23 @@
+{
+  "search_radius": 80.0,
+  "nearest_candidate_limit": 9,
+  "minimum_samples": 2,
+  "initial_font_size": 16.0,
+  "font_size_bounds": {
+    "equipment_label": [0.1, 0.8],
+    "station_title": [0.2, 1.2]
+  },
+  "geometry_scale_bounds": [0.85, 1.2],
+  "geometry_scale_exponent": 0.25,
+  "minimum_label_wrap_units": 10,
+  "boundary_bus_tolerance": 0.1,
+  "scaled_layout_keys": {
+    "equipment_label": ["device_gap", "lead_length", "bay_pitch"],
+    "station_title": ["border_margin", "title_gap"]
+  },
+  "excluded_equipment_owner_layers": [
+    "ACLineSegment_Layer",
+    "ConnLine_Layer",
+    "BusbarSection_Layer"
+  ]
+}

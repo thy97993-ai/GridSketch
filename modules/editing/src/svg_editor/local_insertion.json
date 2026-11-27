@@ -1,0 +1,18 @@
+{
+  "station_clearance": 2.0,
+  "optimize_selected_line": true,
+  "label_move_penalty": 0.2,
+  "short_segment_penalty": 1.0,
+  "line_label_wrap_units": 32,
+  "label_width_penalty": 0.5,
+  "obstacle_margin": 0.2,
+  "route_clearance": 0.8,
+  "search_steps": 6,
+  "placement_step": 2.0,
+  "max_grid_nodes": 16000,
+  "bend_penalty": 0.8,
+  "placement_penalty": 0.2,
+  "parallel_spacing": 0.8,
+  "route_alternatives": 2,
+  "anchor_insets": [1.0, 0.5, 0.25, 0.125]
+}

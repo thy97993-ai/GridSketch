@@ -1,0 +1,50 @@
+{
+  "external_clearance": 3.0,
+  "max_expansion_bays": 4,
+  "max_candidates": 160,
+  "internal_device_scales": [1.0, 0.85, 0.7, 0.55],
+  "terminal_depth_steps": [
+    0,
+    1,
+    2,
+    -1,
+    -2
+  ],
+  "terminal_side_steps": [
+    0,
+    -1,
+    1,
+    -2,
+    2
+  ],
+  "external_depth_steps": [
+    0,
+    -1,
+    -2,
+    -3,
+    -4,
+    1,
+    2
+  ],
+  "external_side_steps": [
+    0,
+    -1,
+    1,
+    -2,
+    2,
+    -3,
+    3,
+    -4,
+    4
+  ],
+  "external_side_spacing": 1.5,
+  "external_depth_spacing": 1.5,
+  "internal_depth_steps": [
+    0,
+    1,
+    2
+  ],
+  "internal_depth_spacing": 1.5,
+  "allow_non_electrical_crossings": true,
+  "bridge_radius": 0.18
+}

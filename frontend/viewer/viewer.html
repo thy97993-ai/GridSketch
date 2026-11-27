@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Microsoft YaHei UI", sans-serif;
+      --selection-color: #0067c0;
+      --selection-fill: rgba(0, 103, 192, .12);
+      --selection-outer: rgba(255, 255, 255, .96);
+      --selection-halo: rgba(0, 103, 192, .48);
+    }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #e9eef4; }
+    #viewport { position: absolute; inset: 0; overflow: hidden; cursor: grab; user-select: none; }
+    #viewport.dragging { cursor: grabbing; }
+    #paper { position: absolute; left: 0; top: 0; z-index: 1; transform-origin: 0 0; background: white;
+      box-shadow: 0 3px 20px rgba(20, 35, 52, .2); }
+    #paper svg { display: block; max-width: none !important; max-height: none !important; }
+    #empty { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 32px;
+      text-align: center; color: #667587; font-size: 15px; pointer-events: none; }
+    #paper .gridsketch-selected-object {
+      filter: drop-shadow(0 0 1px var(--selection-color))
+        drop-shadow(0 0 4px var(--selection-color)) !important;
+    }
+    #selection-box {
+      position: absolute;
+      z-index: 3;
+      display: none;
+      box-sizing: border-box;
+      border: 2px solid var(--selection-color);
+      background: var(--selection-fill);
+      box-shadow: 0 0 0 1px var(--selection-outer), 0 0 0 5px var(--selection-halo);
+      pointer-events: none;
+    }
+    html[data-theme="dark"], html[data-theme="dark"] body { background: #1c232d; }
+    html[data-theme="dark"] {
+      --selection-color: #ffa000;
+      --selection-fill: rgba(255, 160, 0, .16);
+      --selection-outer: rgba(24, 30, 38, .92);
+      --selection-halo: rgba(255, 160, 0, .5);
+    }
+    html[data-theme="dark"] #empty { color: #a6b5c6; }
+  </style>
+</head>
+<body>
+  <div id="viewport"><div id="paper"></div><div id="selection-box"></div><div id="empty">正在准备 SVG 查看器…</div></div>
+  <script>
+    "use strict";
+    const viewport = document.getElementById("viewport");
+    const paper = document.getElementById("paper");
+    const selectionBox = document.getElementById("selection-box");
+    const empty = document.getElementById("empty");
+    const MIN_SCALE = 0.001;
+    const MAX_SCALE = 50;
+    let bridge = null;
+    let scale = 1;
+    let offsetX = 20;
+    let offsetY = 20;
+    let rendered = false;
+    let renderError = "";
+    let selectedElement = null;
+    let selectedId = "";
+    let focusedElements = [];
+    let dragging = false;
+    let dragMoved = false;
+    let lastX = 0;
+    let lastY = 0;
+    let pressX = 0;
+    let pressY = 0;
+    const DRAG_THRESHOLD = 5;
+    // Screen pixels: tolerance stays usable at every drawing zoom level.
+    const hitOffsets = [];
+    for (let y = -5; y <= 5; y++) {
+      for (let x = -5; x <= 5; x++) {
+        if (x * x + y * y > 0 && x * x + y * y <= 25) hitOffsets.push({ x, y });
+      }
+    }
+    hitOffsets.sort((a, b) => a.x * a.x + a.y * a.y - b.x * b.x - b.y * b.y);
+    const layerVisibility = Object.create(null);
+
+    function reportLoaded(ok, message) {
+      if (bridge && bridge.loaded) bridge.loaded(Boolean(ok), String(message || ""));
+    }
+    function notifyZoom() {
+      if (bridge && bridge.zoomChanged) bridge.zoomChanged(Math.round(scale * 100));
+    }
+    function applyTransform() {
+      paper.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+      updateSelectionBox();
+      notifyZoom();
+    }
+    function localName(node) {
+      return String(node && (node.localName || node.nodeName) || "").toLowerCase();
+    }
+    function safeInlineStyle(value) {
+      return String(value || "")
+        .replace(/@import\s+(?:url\([^)]*\)|["'][^"']*["'])\s*;?/gi, "")
+        .replace(/url\(\s*([^)]*?)\s*\)/gi, (match, rawTarget) => {
+          const target = String(rawTarget).trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+          return target.startsWith("#") ? match : "none";
+        });
+    }
+    function sanitizeSvg(svgText) {
+      const parsed = new DOMParser().parseFromString(String(svgText || ""), "image/svg+xml");
+      const parseError = parsed.querySelector("parsererror");
+      if (parseError) throw new Error((parseError.textContent || "SVG 解析失败").trim());
+      const svg = parsed.documentElement;
+      if (localName(svg) !== "svg") throw new Error("根元素不是 SVG");
+      const blockedTags = new Set(["script", "foreignobject", "iframe", "object", "embed", "audio", "video"]);
+      for (const node of Array.from(svg.querySelectorAll("*"))) {
+        if (blockedTags.has(localName(node))) {
+          node.remove();
+          continue;
+        }
+        for (const attribute of Array.from(node.attributes || [])) {
+          const name = String(attribute.localName || attribute.name).toLowerCase();
+          const value = String(attribute.value || "").trim();
+          if (name.startsWith("on")) node.removeAttributeNS(attribute.namespaceURI, attribute.localName);
+          else if ((name === "href" || name === "src") && value && !value.startsWith("#"))
+            node.removeAttributeNS(attribute.namespaceURI, attribute.localName);
+          else if (name === "style") node.setAttribute("style", safeInlineStyle(value));
+        }
+        if (localName(node) === "style") node.textContent = safeInlineStyle(node.textContent);
+      }
+      for (const attribute of Array.from(svg.attributes || [])) {
+        const name = String(attribute.localName || attribute.name).toLowerCase();
+        if (name.startsWith("on")) svg.removeAttributeNS(attribute.namespaceURI, attribute.localName);
+      }
+      svg.style.maxWidth = "none";
+      svg.style.maxHeight = "none";
+      return document.importNode(svg, true);
+    }
+    function svgSize(svg) {
+      const viewBox = svg.viewBox && svg.viewBox.baseVal;
+      const viewWidth = viewBox && Number.isFinite(viewBox.width) && viewBox.width > 0 ? viewBox.width : 0;
+      const viewHeight = viewBox && Number.isFinite(viewBox.height) && viewBox.height > 0 ? viewBox.height : 0;
+      const width = viewWidth || Number.parseFloat(svg.getAttribute("width")) || 100;
+      const height = viewHeight || Number.parseFloat(svg.getAttribute("height")) || 100;
+      return { width, height };
+    }
+    function fit() {
+      const svg = paper.querySelector("svg");
+      if (!svg) return false;
+      const size = svgSize(svg);
+      const margin = 24;
+      scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE,
+        (viewport.clientWidth - margin * 2) / size.width,
+        (viewport.clientHeight - margin * 2) / size.height));
+      offsetX = (viewport.clientWidth - size.width * scale) / 2;
+      offsetY = (viewport.clientHeight - size.height * scale) / 2;
+      applyTransform();
+      return true;
+    }
+    function contentBounds() {
+      const svg = paper.querySelector("svg");
+      if (!svg || !rendered || !scale) return null;
+      const allLayers = Array.from(svg.querySelectorAll("g[id$='_Layer'], g[id$='_layer']"));
+      const layers = allLayers.filter(node => !String(node.id).toLowerCase().includes("background"));
+      let candidates = layers.length ? layers : Array.from(svg.children).filter(node => {
+        const name = localName(node);
+        return name !== "defs" && name !== "metadata" &&
+          !String(node.id || "").toLowerCase().includes("background");
+      });
+      const area = viewport.getBoundingClientRect();
+      const boxes = [];
+      for (const node of candidates) {
+        const style = window.getComputedStyle(node);
+        if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) continue;
+        const box = node.getBoundingClientRect();
+        if (!(box.width > 0 && box.height > 0)) continue;
+        boxes.push({
+          left: (box.left - area.left - offsetX) / scale,
+          top: (box.top - area.top - offsetY) / scale,
+          right: (box.right - area.left - offsetX) / scale,
+          bottom: (box.bottom - area.top - offsetY) / scale
+        });
+      }
+      if (!boxes.length) return null;
+      const left = Math.min(...boxes.map(box => box.left));
+      const top = Math.min(...boxes.map(box => box.top));
+      const right = Math.max(...boxes.map(box => box.right));
+      const bottom = Math.max(...boxes.map(box => box.bottom));
+      return right > left && bottom > top ? { left, top, width: right - left, height: bottom - top } : null;
+    }
+    function fitContent() {
+      const bounds = contentBounds();
+      if (!bounds) return fit();
+      const margin = 30;
+      scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE,
+        (viewport.clientWidth - margin * 2) / bounds.width,
+        (viewport.clientHeight - margin * 2) / bounds.height));
+      offsetX = (viewport.clientWidth - bounds.width * scale) / 2 - bounds.left * scale;
+      offsetY = (viewport.clientHeight - bounds.height * scale) / 2 - bounds.top * scale;
+      applyTransform();
+      return true;
+    }
+    function actualSize() {
+      scale = 1;
+      offsetX = 20;
+      offsetY = 20;
+      applyTransform();
+      return true;
+    }
+    function zoomAt(factor, x, y) {
+      if (!rendered) return false;
+      const next = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale * factor));
+      const ratio = next / scale;
+      offsetX = x - (x - offsetX) * ratio;
+      offsetY = y - (y - offsetY) * ratio;
+      scale = next;
+      applyTransform();
+      return true;
+    }
+    function zoomIn() { return zoomAt(1.2, viewport.clientWidth / 2, viewport.clientHeight / 2); }
+    function zoomOut() { return zoomAt(1 / 1.2, viewport.clientWidth / 2, viewport.clientHeight / 2); }
+    function hasBusinessMetadata(group) {
+      for (const child of Array.from(group.children || [])) {
+        if (localName(child) !== "metadata") continue;
+        for (const node of [child, ...Array.from(child.querySelectorAll("*"))]) {
+          for (const attr of Array.from(node.attributes || [])) {
+            const name = String(attr.localName || attr.name).toLowerCase();
+            if ((name === "objectid" || name === "objid") && attr.value) return true;
+          }
+        }
+      }
+      return false;
+    }
+    function selectionRoot(element) {
+      const svg = paper.querySelector("svg");
+      if (!element || element === svg || !svg || !svg.contains(element)) return null;
+      const owner = element.closest("[data-workbench-owner]");
+      if (owner) {
+        const target = document.getElementById(owner.getAttribute("data-workbench-owner"));
+        if (target && svg.contains(target)) element = target;
+      }
+      const semantic = element.closest('[data-workbench-object="true"]');
+      if (semantic) return !editMode || editableIds.has(semantic.id) ? semantic : null;
+      if (svg.getAttribute("data-workbench-generated") === "true") return null;
+      let current = element;
+      let business = null;
+      let fallback = null;
+      while (current && current !== svg) {
+        const name = localName(current);
+        const id = String(current.id || "");
+        if (/^background(?:_layer)?$/i.test(id) ||
+            ["defs", "symbol", "metadata"].includes(name)) return null;
+        const isLayer = current.hasAttribute("data-workbench-container") || /_layer$/i.test(id) || Array.from(current.attributes || []).some(
+          attr => attr.localName === "groupmode" && attr.value === "layer");
+        if (!isLayer) {
+          if (!business && name === "g" && hasBusinessMetadata(current)) business = current;
+          if (!fallback && id) fallback = current;
+        }
+        current = current.parentElement;
+      }
+      const target = business || fallback || (localName(element) !== "g" ? element : null);
+      if (editMode && (!target || !editableIds.has(target.id) || target.closest('[id="Text_Layer"]'))) return null;
+      return target;
+    }
+    function clearSelection() {
+      focusedElements = [];
+      if (selectedElement) selectedElement.classList.remove("gridsketch-selected-object");
+      selectedElement = null;
+      selectedId = "";
+      selectionBox.style.display = "none";
+      if (bridge && bridge.elementSelected) bridge.elementSelected("");
+    }
+    function updateSelectionBox() {
+      if (!selectedElement || !selectedElement.isConnected || !rendered) {
+        selectionBox.style.display = "none";
+        return;
+      }
+      const box = focusedBounds() || selectedElement.getBoundingClientRect();
+      if (!focusedElements.length && editMode && isLineObject(selectedElement)) {
+        selectionBox.style.display = "none";
+        return;
+      }
+      if (!(box.width > 0 || box.height > 0)) {
+        selectionBox.style.display = "none";
+        return;
+      }
+      const area = viewport.getBoundingClientRect();
+      const padding = 6;
+      selectionBox.style.left = `${box.left - area.left - padding}px`;
+      selectionBox.style.top = `${box.top - area.top - padding}px`;
+      selectionBox.style.width = `${Math.max(14, box.width + padding * 2)}px`;
+      selectionBox.style.height = `${Math.max(14, box.height + padding * 2)}px`;
+      selectionBox.style.display = "block";
+    }
+    function centerElement(element) {
+      try {
+        const box = element.getBoundingClientRect();
+        const area = viewport.getBoundingClientRect();
+        if (box.width || box.height) {
+          offsetX += area.left + area.width / 2 - (box.left + box.width / 2);
+          offsetY += area.top + area.height / 2 - (box.top + box.height / 2);
+          applyTransform();
+        }
+      } catch (_error) { /* Some SVG definition nodes have no drawable box. */ }
+    }
+    function focusedBounds() {
+      const boxes = focusedElements.filter(node => node.isConnected && node.getClientRects().length)
+        .map(node => node.getBoundingClientRect()).filter(box => box.width || box.height);
+      if (!boxes.length) return null;
+      const left = Math.min(...boxes.map(box => box.left));
+      const top = Math.min(...boxes.map(box => box.top));
+      const right = Math.max(...boxes.map(box => box.right));
+      const bottom = Math.max(...boxes.map(box => box.bottom));
+      return { left, top, width: right - left, height: bottom - top };
+    }
+    // One overlay for the complete edit, including zero-height busbars/lines.
+    function focusObjects(ids) {
+      const nodes = [...new Set((ids || []).map(id => selectionRoot(document.getElementById(id))).filter(Boolean))];
+      if (!nodes.length) return { ok: false, error: "未找到可定位的更改对象" };
+      const primary = nodes.find(node => !isLineObject(node)) || nodes[0];
+      selectElement(primary, false);
+      focusedElements = nodes;
+      const box = focusedBounds();
+      if (!box) return { ok: false, error: "更改对象所在图层不可见" };
+      const area = viewport.getBoundingClientRect();
+      const x = (box.left - area.left - offsetX + box.width / 2) / scale;
+      const y = (box.top - area.top - offsetY + box.height / 2) / scale;
+      scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE,
+        area.width * .65 / Math.max(box.width / scale, 20),
+        area.height * .65 / Math.max(box.height / scale, 20)));
+      offsetX = area.width / 2 - x * scale;
+      offsetY = area.height / 2 - y * scale;
+      applyTransform();
+      return { ok: true, selectedId };
+    }
+    function selectElement(element, center) {
+      if (!element) return { ok: false, error: "未找到对象" };
+      const target = selectionRoot(element);
+      clearSelection();
+      if (!target) return { ok: false, error: "请选择图中元件" };
+      selectedElement = target;
+      selectedId = target.id || element.id || "";
+      target.classList.add("gridsketch-selected-object");
+      if (center) centerElement(target);
+      updateSelectionBox();
+      if (bridge && bridge.elementSelected) bridge.elementSelected(selectedId);
+      return { ok: true, selectedId };
+    }
+    function findByObjectId(svg, query) {
+      const wanted = String(query).toLocaleLowerCase();
+      for (const node of Array.from(svg.querySelectorAll("*"))) {
+        for (const attr of Array.from(node.attributes || [])) {
+          const name = String(attr.localName || attr.name).toLowerCase();
+          if ((name === "objectid" || name === "objid") && String(attr.value).toLocaleLowerCase() === wanted)
+            return node.closest("g[id]") || node;
+        }
+      }
+      return null;
+    }
+    function selectById(query, center = true) {
+      const svg = paper.querySelector("svg");
+      if (!svg) return { ok: false, error: "SVG 尚未载入" };
+      const wanted = String(query || "");
+      let target = null;
+      for (const node of [svg, ...Array.from(svg.querySelectorAll("[id]"))]) {
+        if (node.id === wanted || node.id.toLocaleLowerCase() === wanted.toLocaleLowerCase()) {
+          target = node;
+          break;
+        }
+      }
+      target = target || findByObjectId(svg, wanted);
+      if (!target) return { ok: false, error: `未找到：${wanted}` };
+      return selectElement(target, center);
+    }
+    function setLayerVisible(layerId, visible) {
+      const svg = paper.querySelector("svg");
+      layerVisibility[String(layerId)] = Boolean(visible);
+      if (!svg) return false;
+      const layer = Array.from(svg.querySelectorAll("[id]")).find(node => node.id === String(layerId));
+      if (!layer) return false;
+      layer.style.display = visible ? "" : "none";
+      updateSelectionBox();
+      return true;
+    }
+    function applyLayerStates() {
+      for (const [layerId, visible] of Object.entries(layerVisibility)) setLayerVisible(layerId, visible);
+    }
+    function showError(message) {
+      paper.replaceChildren();
+      clearSelection();
+      rendered = false;
+      renderError = String(message || "无法显示 SVG");
+      empty.textContent = renderError;
+      empty.style.display = "grid";
+      return { ok: false, error: renderError };
+    }
+    function setSvg(svgText, preserveViewport) {
+      const keepViewport = Boolean(preserveViewport && rendered);
+      const oldScale = scale, oldX = offsetX, oldY = offsetY;
+      const oldMatrix = keepViewport ? paper.querySelector("svg")?.getScreenCTM() : null;
+      try {
+        const svg = sanitizeSvg(svgText);
+        paper.replaceChildren(svg);
+        clearSelection();
+        rendered = true;
+        renderError = "";
+        empty.style.display = "none";
+        applyLayerStates();
+        if (keepViewport) {
+          scale = oldScale; offsetX = oldX; offsetY = oldY; applyTransform();
+          // Preserve drawing coordinates, including a changed viewBox after cropping.
+          const matrix = svg.getScreenCTM();
+          if (oldMatrix && matrix) {
+            const oldUnit = Math.hypot(oldMatrix.a, oldMatrix.b);
+            const newUnit = Math.hypot(matrix.a, matrix.b);
+            if (oldUnit > 0 && newUnit > 0) {
+              scale *= oldUnit / newUnit;
+              applyTransform();
+              const adjusted = svg.getScreenCTM();
+              offsetX += oldMatrix.e - adjusted.e;
+              offsetY += oldMatrix.f - adjusted.f;
+              applyTransform();
+            }
+          }
+        } else {
+          fit();
+          fitContent();
+        }
+        const result = { ok: true, error: "", scale, selectedId, layerCount: Object.keys(layerVisibility).length };
+        reportLoaded(true, "");
+        return result;
+      } catch (error) {
+        const message = "无法显示 SVG：" + String(error && error.message || error);
+        const result = showError(message);
+        reportLoaded(false, message);
+        return result;
+      }
+    }
+    function getState() {
+      return {
+        scale, offsetX, offsetY, selectedId, rendered, editMode, error: renderError,
+        layerVisibility: { ...layerVisibility }
+      };
+    }
+
+    viewport.addEventListener("wheel", event => {
+      event.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      zoomAt(event.deltaY < 0 ? 1.12 : 1 / 1.12, event.clientX - rect.left, event.clientY - rect.top);
+    }, { passive: false });
+    viewport.addEventListener("mousedown", event => {
+      if (event.button !== 0) return;
+      dragging = true; dragMoved = false; lastX = event.clientX; lastY = event.clientY;
+      pressX = event.clientX; pressY = event.clientY;
+    });
+    window.addEventListener("mousemove", event => {
+      if (!dragging) return;
+      if (!dragMoved) {
+        if (Math.hypot(event.clientX - pressX, event.clientY - pressY) <= DRAG_THRESHOLD) return;
+        dragMoved = true;
+        viewport.classList.add("dragging");
+      }
+      const dx = event.clientX - lastX, dy = event.clientY - lastY;
+      offsetX += dx; offsetY += dy; lastX = event.clientX; lastY = event.clientY; applyTransform();
+    });
+    window.addEventListener("mouseup", () => { dragging = false; viewport.classList.remove("dragging"); });
+    window.addEventListener("resize", updateSelectionBox);
+    viewport.addEventListener("click", event => {
+      if (dragMoved || !rendered) return;
+      let target = selectionRoot(event.target);
+      if (!target) {
+        const area = viewport.getBoundingClientRect();
+        for (const delta of hitOffsets) {
+          const x = event.clientX + delta.x, y = event.clientY + delta.y;
+          if (x < area.left || x >= area.right || y < area.top || y >= area.bottom) continue;
+          target = selectionRoot(document.elementFromPoint(x, y));
+          if (target) break;
+        }
+      }
+      if (target) selectElement(target, false);
+      else clearSelection();
+    });
+
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+      updateSelectionBox();
+      // Theme the workspace, not the engineering drawing's authored colors.
+    }
+    let editMode = false;
+    let editableIds = new Set();
+    let previewElements = [];
+    function isLineObject(node) {
+      for (let item = node; item && item !== paper; item = item.parentElement) {
+        if (["line", "busbar", "connection"].includes(item.getAttribute("data-workbench-kind"))) return true;
+        if (/^(ConnLine|ACLineSegment|BusbarSection)_Layer$/i.test(item.id || "")) return true;
+      }
+      return false;
+    }
+    function setEditMode(enabled, ids) {
+      editMode = !!enabled;
+      editableIds = new Set(ids || []);
+      if (!editMode) showEditPreview([], []);
+      updateSelectionBox();
+    }
+    const editStyle = document.createElement("style");
+    editStyle.textContent = `
+      #paper [data-workbench-owner], #paper svg[data-workbench-generated] [data-workbench-object] text {
+        pointer-events: all !important; cursor: pointer;
+      }
+      #paper .ht-delete-preview, #paper .ht-delete-preview * { stroke: #1267e9 !important; }
+      #paper .ht-trim-preview, #paper .ht-trim-preview * { stroke: #00843d !important; }
+      #paper .ht-edit-hover { opacity: 0.7; }
+    `;
+    document.head.appendChild(editStyle);
+    function showEditPreview(deleted, trimmed) {
+      for (const item of previewElements) item.classList.remove("ht-delete-preview", "ht-trim-preview");
+      previewElements = [];
+      const svg = paper.querySelector("svg");
+      if (!svg) return;
+      const classes = new Map();
+      for (const id of deleted || []) classes.set(id, "ht-delete-preview");
+      for (const id of trimmed || []) classes.set(id, "ht-trim-preview");
+      for (const item of svg.querySelectorAll("[id]")) {
+        let name = classes.get(item.id);
+        if (!name) continue;
+        item.classList.add(name);
+        previewElements.push(item);
+      }
+    }
+    function editHit(event) {
+      let target = selectionRoot(event.target);
+      if (!target) for (const delta of hitOffsets) {
+        target = selectionRoot(document.elementFromPoint(event.clientX + delta.x, event.clientY + delta.y));
+        if (target) break;
+      }
+      return target;
+    }
+    viewport.addEventListener("contextmenu", event => {
+      if (!editMode) return;
+      event.preventDefault();
+      const target = editHit(event);
+      const svg = paper.querySelector("svg");
+      if (!target || !svg || !bridge || !bridge.editContext) return;
+      selectElement(target, false);
+      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      bridge.editContext(target.id, point.x, point.y);
+    });
+    window.addEventListener("keydown", event => {
+      if (!editMode || !bridge || !bridge.editCommand) return;
+      let command = event.key === "Delete" ? "delete" :
+        ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" ? "undo" : "");
+      if (command) { event.preventDefault(); bridge.editCommand(command); }
+    });
+    let hovered = null;
+    viewport.addEventListener("mousemove", event => {
+      if (hovered) hovered.classList.remove("ht-edit-hover");
+      hovered = !dragging && editMode ? editHit(event) : null;
+      if (hovered) {
+        hovered.classList.add("ht-edit-hover");
+        const values = Array.from(hovered.querySelectorAll("metadata *")).flatMap(item =>
+          Array.from(item.attributes || []).filter(a => /ObjectID|ObjectName|PSRType/i.test(a.localName)).map(a => `${a.localName}: ${a.value}`));
+        viewport.title = [hovered.id, ...values].join("\n");
+      } else viewport.title = "";
+    });
+    window.svgViewer = { setSvg, fit, fitContent, actualSize, zoomIn, zoomOut, setLayerVisible, selectById, focusObjects, getState, showError, setTheme, setEditMode, showEditPreview };
+    if (window.qt && window.QWebChannel) {
+      new QWebChannel(qt.webChannelTransport, channel => {
+        bridge = channel.objects.bridge;
+        notifyZoom();
+        if (bridge && bridge.ready) bridge.ready();
+      });
+    } else {
+      empty.textContent = "SVG 查看器通信组件未载入。";
+    }
+  </script>
+</body>
+</html>

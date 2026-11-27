@@ -1,0 +1,99 @@
+{
+  "analysis": {
+    "direction_candidate_limit": 8,
+    "window_candidate_limit": 8,
+    "direction_beam_width": 64,
+    "window_search_budget": 128,
+    "max_window_splits": 2,
+    "window_beam_width": 4,
+    "partition_enumeration_limit": null,
+    "regions_per_side": null,
+    "direction_score_order": [
+      "peak_regions_per_side",
+      "opposite_shared_feeders",
+      "opposite_shared_components",
+      "outer_station_link_distance",
+      "peak_pair_load"
+    ],
+    "window_score_order": [
+      "coarse_nonplanarity",
+      "window_count",
+      "simple_obstructions",
+      "peak_pair_load"
+    ],
+    "window_search_policy": "first_feasible"
+  },
+  "layout": {
+    "font_size": 14.0,
+    "id_font_size": 11.0,
+    "node_padding": null,
+    "node_min_width": null,
+    "node_min_height": null,
+    "node_gap": null,
+    "component_gap": null,
+    "region_padding": null,
+    "port_pitch": null,
+    "preferred_aspect_ratio": null,
+    "component_orientation": "auto",
+    "packing_search_budget": 64,
+    "area_weight": 1.0,
+    "aspect_weight": 1.0,
+    "compact_aspect_limit": 2.0
+  },
+  "placement": {
+    "candidate_budget": 96,
+    "geometry_variant_limit": 3,
+    "region_gap": null,
+    "lane_pitch": null,
+    "area_weight": 1.0,
+    "length_weight": 1.0,
+    "aspect_weight": 1.0,
+    "preferred_aspect_ratio": null
+  },
+  "routing": {
+    "refinement_passes": 2,
+    "refinement_candidate_budget": 64,
+    "clearance": null,
+    "grid_pitch": null,
+    "bend_cost": null,
+    "crossing_cost": null,
+    "parallel_clearance": null,
+    "search_order_attempts": 3,
+    "grid_refinement_limit": 1
+  },
+  "optimization": {
+    "route_candidate_budget": 18,
+    "expansion_candidate_budget": 3,
+    "crossing_weight": 4.0,
+    "area_weight": 1.0,
+    "length_weight": 1.0,
+    "bend_weight": 0.5,
+    "aspect_weight": 0.5,
+    "preferred_aspect_ratio": null
+  },
+  "switch_expansion": {
+    "glyph_scale": 0.75,
+    "switch_gap": 4.0,
+    "lane_pitch": null,
+    "feeder_lead_gap": null,
+    "bank_half_span": 80.0,
+    "route_clearance": 4.0,
+    "bank_margin": 8.0,
+    "canvas_padding": 24.0,
+    "stroke_width": 1.5
+  },
+  "presentation": {
+    "label_font_size": 10.0,
+    "label_line_gap": 0.5,
+    "label_gap": 3.0,
+    "label_side_pattern": "alternating",
+    "label_search_steps": 4,
+    "label_refinement_passes": 3,
+    "text_halo": 1.5,
+    "wire_color": "#344f65",
+    "text_color": "#172b3a",
+    "focus_fill": "#edf4f8",
+    "external_fill": "#f4f6ee",
+    "region_border": "#9bb4c4"
+  }
+}

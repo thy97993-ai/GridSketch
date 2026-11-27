@@ -1,0 +1,9 @@
+{
+  "trace": {
+    "mode": "definite",
+    "max_paths": 10
+  },
+  "display": {
+    "backup_path_policy": "one_representative_per_source_bus"
+  }
+}

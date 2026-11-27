@@ -1,0 +1,89 @@
+{
+  "schema_name": "gridsketch.feeder-ties",
+  "schema_version": "1.0.0",
+  "run_id": "demo",
+  "snapshot_id": "v1",
+  "source_status": "synthetic",
+  "feeders": [
+    {
+      "feeder_id": "DEMO-A",
+      "feeder_name": "示例馈线A",
+      "station_id": "DEMO-SUB",
+      "station_name": "示例变电站"
+    },
+    {
+      "feeder_id": "DEMO-B",
+      "feeder_name": "示例馈线B",
+      "station_id": "DEMO-SUB",
+      "station_name": "示例变电站"
+    }
+  ],
+  "relations": [
+    {
+      "relation_id": "DEMO-TIE",
+      "switch_id": "SW-TIE",
+      "switch_name": "示例联络开关",
+      "switch_type": "1706",
+      "room_id": null,
+      "room_name": null,
+      "feeder_a": {
+        "feeder_id": "DEMO-A",
+        "feeder_name": "示例馈线A"
+      },
+      "feeder_b": {
+        "feeder_id": "DEMO-B",
+        "feeder_name": "示例馈线B"
+      },
+      "side_a": {
+        "node_id": "A1",
+        "adjacent_equipment_ids": [
+          "SW-A"
+        ],
+        "feeder_ids": [
+          "DEMO-A"
+        ],
+        "source_node_ids": [
+          "A0"
+        ],
+        "representative_path": [
+          "N:A1",
+          "E:SW-A",
+          "N:A0"
+        ]
+      },
+      "side_b": {
+        "node_id": "B1",
+        "adjacent_equipment_ids": [
+          "SW-B"
+        ],
+        "feeder_ids": [
+          "DEMO-B"
+        ],
+        "source_node_ids": [
+          "B0"
+        ],
+        "representative_path": [
+          "N:B1",
+          "E:SW-B",
+          "N:B0"
+        ]
+      },
+      "operating_state": "open",
+      "operating_basis": "telemetry",
+      "classification": "confirmed_open_tie",
+      "display_eligible": true,
+      "confirmed_identity": true,
+      "identity_basis": "Explicit synthetic connection between two feeders",
+      "state_evidence": {
+        "source": "synthetic_telemetry",
+        "conflict": false,
+        "defaulted": false,
+        "observation_time": null,
+        "source_row_ids": [],
+        "raw_values": [
+          "0"
+        ]
+      }
+    }
+  ]
+}

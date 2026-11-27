@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:cge="http://www.cim.org.cn/svg/2009/" width="900" height="500" viewBox="0 0 900 500">
+  <title>GridSketch 自建可编辑配电图示例</title>
+  <desc>自建示例。BUS-DEMO、SW-DEMO、TX-DEMO 通过 LINE-A、LINE-B 连接，全部连接均显式双向声明。</desc>
+  <defs><symbol id="terminal"><circle r="0.01" fill="none"/></symbol></defs>
+  <rect x="0" y="0" width="900" height="500" fill="#ffffff"/>
+  <g id="BusbarSection_Layer">
+    <g id="BUS-DEMO">
+      <metadata><cge:PSR_Ref ObjectID="BUS-DEMO" ObjectName="示例母线" PSRType="1701"/><cge:GLink_Ref ObjectID="LINE-A"/></metadata>
+      <line x1="100" y1="150" x2="100" y2="280" stroke="#dc2626" stroke-width="4"/>
+      <use href="#terminal" x="100" y="210" terminal-index="0"/>
+    </g>
+  </g>
+  <g id="ConnLine_Layer">
+    <g id="LINE-A">
+      <metadata><cge:PSR_Ref ObjectID="LINE-A" ObjectName="示例连接线A"/><cge:GLink_Ref ObjectID="BUS-DEMO"/><cge:GLink_Ref ObjectID="SW-DEMO"/></metadata>
+      <polyline points="100,210 390,210" fill="none" stroke="#dc2626" stroke-width="2"/>
+    </g>
+    <g id="LINE-B">
+      <metadata><cge:PSR_Ref ObjectID="LINE-B" ObjectName="示例连接线B"/><cge:GLink_Ref ObjectID="SW-DEMO"/><cge:GLink_Ref ObjectID="TX-DEMO"/></metadata>
+      <polyline points="410,210 690,210" fill="none" stroke="#dc2626" stroke-width="2"/>
+    </g>
+  </g>
+  <g id="Breaker_Layer">
+    <g id="SW-DEMO">
+      <metadata><cge:PSR_Ref ObjectID="SW-DEMO" ObjectName="示例开关" PSRType="0111"/><cge:GLink_Ref ObjectID="LINE-A"/><cge:GLink_Ref ObjectID="LINE-B"/></metadata>
+      <path d="M390 210H393 M407 210H410" fill="none" stroke="#dc2626" stroke-width="2"/>
+      <rect x="393" y="202" width="14" height="16" fill="none" stroke="#dc2626" stroke-width="2"/>
+      <use href="#terminal" x="390" y="210" terminal-index="0"/>
+      <use href="#terminal" x="410" y="210" terminal-index="1"/>
+    </g>
+  </g>
+  <g id="PowerTransformer_Layer">
+    <g id="TX-DEMO">
+      <metadata><cge:PSR_Ref ObjectID="TX-DEMO" ObjectName="示例配变" PSRType="0110"/><cge:GLink_Ref ObjectID="LINE-B"/></metadata>
+      <circle cx="700" cy="210" r="10" fill="none" stroke="#dc2626" stroke-width="2"/>
+      <circle cx="714" cy="210" r="10" fill="none" stroke="#dc2626" stroke-width="2"/>
+      <use href="#terminal" x="690" y="210" terminal-index="0"/>
+      <use href="#terminal" x="724" y="210" terminal-index="1"/>
+    </g>
+  </g>
+  <g id="Text_Layer" font-family="Microsoft YaHei, sans-serif" font-size="16" fill="#24364b">
+    <g id="LABEL-BUS"><metadata><cge:PSR_Ref ObjectID="TXT_BUS-DEMO" ObjectName="示例母线"/></metadata><text x="70" y="310">示例母线</text></g>
+    <g id="LABEL-SW"><metadata><cge:PSR_Ref ObjectID="TXT_SW-DEMO" ObjectName="示例开关"/></metadata><text x="365" y="260">示例开关</text></g>
+    <g id="LABEL-TX"><metadata><cge:PSR_Ref ObjectID="TXT_TX-DEMO" ObjectName="示例配变"/></metadata><text x="675" y="260">示例配变</text></g>
+    <text x="45" y="65" font-size="24">GridSketch 可编辑图纸示例</text>
+    <text x="45" y="400" font-size="14">可选择设备执行删除与撤销，也可在线路中串入新设备。</text>
+  </g>
+</svg>

@@ -1,0 +1,3 @@
+-- Synthetic example rows, MIT licensed.
+INSERT INTO "EQUIP"."JBS_PWROOM" ("ROOM_ID", "ROOM_NAME", "TOP_VOLTAGE_TYPE", "FEEDER_ID", "TYPE") VALUES ('ROOM-A', '示例A开关站', 'V10', 'DEMO-A', '1');
+INSERT INTO "EQUIP"."JBS_PWROOM" ("ROOM_ID", "ROOM_NAME", "TOP_VOLTAGE_TYPE", "FEEDER_ID", "TYPE") VALUES ('ROOM-B', '示例B开关站', 'V10', 'DEMO-B', '1');

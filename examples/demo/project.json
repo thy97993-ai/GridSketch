@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "name": "自建示例配电网",
+  "selection": {
+    "run_id": "demo",
+    "snapshot_id": "v1",
+    "run_status": "synthetic"
+  },
+  "paths": {
+    "sql_dir": "sql",
+    "feeder_tie_catalog": "feeder-ties.json"
+  }
+}

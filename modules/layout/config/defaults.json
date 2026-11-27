@@ -1,0 +1,18 @@
+{
+  "target_line_width": 0.1,
+  "text_avoidance_radii": [0.5, 1.0, 1.5, 2.0],
+  "text_avoidance_max_passes": 8,
+  "canvas_crop_padding_ratio": 0.05,
+  "station_route_clearance": 0.1,
+  "external_max_tracks_per_axis": 48,
+  "external_max_astar_states_per_chain": 20000,
+  "external_max_astar_chain_attempts": 32,
+  "external_max_ripup_passes": 1,
+  "external_max_ripup_component": 5,
+  "orthogonal_tolerance": 1e-7,
+  "axis_alignment_tolerance": 1e-3,
+  "route_join_tolerance": 1e-6,
+  "contact_tolerance": 1e-7,
+  "geometry_tolerance": 1e-7,
+  "station_epsilon": 1e-7
+}

@@ -1,0 +1,6 @@
+{
+  "frame": {"stroke": "rgb(255,255,255)", "stroke-width": "0.1", "fill": "none"},
+  "conductor": {"stroke": "rgb(185,72,66)", "stroke-width": "0.1", "fill": "none"},
+  "text": {"fill": "rgb(255,255,255)", "stroke": "none", "font-family": "Microsoft YaHei"},
+  "local_stroke_widths": {"frame": 0.04, "wire": 0.03, "busbar": 0.08}
+}
